@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, test, type Engine } from 'claude-code/testing'
 
 const MSG = { plugin: 'markdown-ink', surface: 'terminal', component: 'AssistantMessage' } as const
 
@@ -46,4 +46,41 @@ test('plain text is left to Claude Code', async $ => {
   const ui = await $.ui.mount({ ...MSG, props: { text: 'Just words.', isFirstOfReply: false } })
   expect(await ui.find({ type: 'Markdown' })).toBeUndefined()
   await ui.unmount()
+})
+
+const DUSK = 'custom:dracula-dusk:dracula-dusk'
+const CORE = { plugin: 'engine', tier: 'core' } as const
+const LINE = 'Run `git pull`, see [docs](https://example.com).'
+
+const colorsOf = async ($: Engine) => {
+  const ui = await $.ui.mount({ ...MSG, props: { text: LINE, isFirstOfReply: true } })
+  const texts = await ui.findAll({ type: 'Text' })
+  const code = texts.find(x => x.text === 'git pull')?.props
+  const link = texts.find(x => x.text === 'docs')?.props
+  await ui.unmount()
+  return { code: code?.color, link: link?.color, linkUnderline: link?.underline }
+}
+
+test('follows the active theme: Dracula Dusk draws code blue and links purple', async ($, on) => {
+  // Each hook here stands for the engine.
+  let theme = DUSK
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('config.list', () => ({
+    value: [{ key: 'theme', label: 'Theme', kind: 'choice', value: theme, provider: CORE, isLocked: false }],
+  }))
+  on('config.set', (_, e) => ({ value: e.value }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+
+  // Read at session start.
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(await colorsOf($)).toEqual({ code: '#62a6ff', link: '#bd93f9', linkUnderline: true })
+
+  // Picked in /config.
+  await $.config.set({ key: 'theme', value: 'dark', previous: DUSK, provider: CORE, origin: { kind: 'composer' } })
+  expect(await colorsOf($)).toEqual({ code: '#50fa7b', link: '#8be9fd', linkUnderline: true })
+
+  // Changed some other way, caught before the next prompt.
+  theme = DUSK
+  await $.prompt.submit({ text: 'hi', wait: false, origin: { kind: 'composer' } })
+  expect((await colorsOf($)).code).toBe('#62a6ff')
 })

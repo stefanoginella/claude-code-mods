@@ -1,8 +1,9 @@
 # claude-code-mods
 
 Small mods and themes for the [Claude Code](https://code.claude.com) terminal.
-Two so far: **markdown-ink**, which gives Markdown some color, and
-**Dracula Contrast**, a Dracula theme you can read at a glance.
+So far: **markdown-ink**, which gives Markdown some color, and two Dracula
+themes: **Dracula Contrast**, which you can read at a glance, and
+**Dracula Dusk**, a softer, muted take.
 
 ![A Claude Code reply drawn by markdown-ink](assets/markdown-ink.svg)
 
@@ -16,8 +17,8 @@ own ink:
 | --- | --- |
 | Headings | purple, bold (H1 also underlined) |
 | `**bold**` and `*italic*` | orange |
-| `` `inline code` `` | green |
-| Links | cyan, underlined, still clickable |
+| `` `inline code` `` | green (blue under Dracula Dusk) |
+| Links | cyan, underlined, still clickable (purple under Dracula Dusk) |
 | List bullets and numbers | pink |
 | Quotes and rules | muted blue-grey |
 
@@ -26,6 +27,8 @@ own ink:
 - Replies with no Markdown in them are left alone.
 - The palette is Dracula's and lives in one `COLORS` block at the top of
   [`register.tsx`](mods/markdown-ink/hooks/register.tsx). Change it to taste.
+- It follows the active theme. `THEME_COLORS`, under `COLORS`, swaps colors
+  for a given theme. Dracula Dusk gets blue inline code and purple links.
 - Terminal only. The desktop app draws replies its own way.
 
 ## Dracula Contrast
@@ -46,6 +49,30 @@ weak spots towards Claude Code's default dark theme:
 Diffs also use the default dark theme's stronger greens and reds. Contrast is
 measured against a `#282c34` terminal background.
 
+## Dracula Dusk
+
+![Dracula Contrast next to Dracula Dusk](assets/dracula-dusk.svg)
+
+Dracula Dusk keeps Dracula's accents and quiets everything around them. Dim
+text and separators turn neutral grey, the prompt row is a flat grey, text is
+Dracula's off-white, and diffs sit on dark, muted greens and reds with only a
+faint word highlight:
+
+| What | Dracula Contrast | Dracula Dusk |
+| --- | --- | --- |
+| Text | `#ffffff` | `#f8f8f2` |
+| Dim text | `#9aa5ce` (5.8) | `#7f8186` (3.6) |
+| Separators | `#5c6080` (2.3) | `#55575c` (1.9) |
+| Prompt row | `#3e4157` | `#363639` |
+| Added lines | `#225c2b` | `#1f3527` |
+| Removed lines | `#7a2936` | `#43211d` |
+
+Dim text stays a little brighter than stock Dracula's (3.0). Text on the darker
+diff rows reads more easily, but the rows stand out less from the page.
+
+With markdown-ink installed, replies under Dusk get blue inline code and purple
+links, as in the preview's reply line.
+
 ## Install
 
 At the Claude Code prompt:
@@ -53,10 +80,11 @@ At the Claude Code prompt:
 ```
 /plugin install markdown-ink --marketplace stefanoginella/claude-code-mods
 /plugin install dracula-contrast --marketplace stefanoginella/claude-code-mods
+/plugin install dracula-dusk --marketplace stefanoginella/claude-code-mods
 ```
 
 Answer `y` to add the marketplace and pick a scope. markdown-ink starts drawing
-with the next reply. For the theme, run `/theme` and pick **Dracula Contrast**.
+with the next reply. For a theme, run `/theme` and pick **Dracula Contrast** or **Dracula Dusk**.
 
 markdown-ink is a hooks module, an early-access Claude Code feature that may
 change between releases. It was built and tested on Claude Code 2.1.332.
@@ -74,7 +102,7 @@ Each mod is a plugin in its own folder under `mods/`, listed in
 
 ## Credits and license
 
-[MIT](LICENSE). Dracula Contrast is derived from
+[MIT](LICENSE). Dracula Contrast and Dracula Dusk are derived from
 [dracula/claude-code-cli](https://github.com/dracula/claude-code-cli), also MIT
 ([notice](mods/dracula-contrast/LICENSE-DRACULA)). The Markdown colors follow
 [Dracula for Sublime](https://github.com/dracula/sublime). The previews above

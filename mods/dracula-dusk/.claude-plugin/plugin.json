@@ -1,0 +1,14 @@
+{
+  "name": "dracula-dusk",
+  "version": "0.1.0",
+  "description": "Dracula for Claude Code with a softer look: neutral grey dim text, a flat grey prompt row and muted diffs",
+  "author": {
+    "name": "Stefano Ginella"
+  },
+  "license": "MIT",
+  "keywords": [
+    "theme",
+    "dracula",
+    "muted"
+  ]
+}

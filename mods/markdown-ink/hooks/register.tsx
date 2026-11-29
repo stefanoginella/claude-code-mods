@@ -1,4 +1,4 @@
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
 // markdown-ink: colored Markdown in Claude Code's terminal replies.
 // The palette is Dracula's (draculatheme.com). Edit these to taste.
@@ -15,6 +15,28 @@ const COLORS = {
   quote: '#9aa5ce', // markup.quote, lightened for contrast, italic
   rule: '#8b93b8', // meta.separator, lightened for contrast
 }
+
+// Per-theme changes on top of COLORS, keyed by the `theme` setting's value.
+// Dracula Dusk takes the Codex look: blue inline code, purple links.
+const THEME_COLORS: Record<string, Partial<typeof COLORS>> = {
+  'custom:dracula-dusk:dracula-dusk': { code: '#62a6ff', link: '#bd93f9' },
+}
+
+// The active theme, read at session start, kept current on every change
+// through /config, and read again before each prompt in case /theme changed
+// it some other way.
+let activeTheme: string | undefined
+
+async function readTheme($: EngineInterface) {
+  try {
+    const row = (await $.config.list()).find(r => r.key === 'theme')
+    activeTheme = typeof row?.value === 'string' ? row.value : undefined
+  } catch {
+    // Keep the last known theme.
+  }
+}
+
+const palette = () => ({ ...COLORS, ...(activeTheme ? THEME_COLORS[activeTheme] : undefined) })
 
 // ---------- inline ----------
 
@@ -266,6 +288,23 @@ function parseBlocks(text: string): Block[] {
 // ---------- drawing ----------
 
 export const register: Register = on => {
+  on('session.start', async ($, e, next) => {
+    const result = await next(e)
+    await readTheme($)
+    return result
+  })
+
+  on('config.set', { key: 'theme' }, async ($, e, next) => {
+    const result = await next(e)
+    if (result.deny === undefined && typeof result.value === 'string') activeTheme = result.value
+    return result
+  })
+
+  on('prompt.submit', async ($, e, next) => {
+    await readTheme($)
+    return next(e)
+  })
+
   on('ui.render', { component: 'AssistantMessage' }, ($, e, next) => {
     if (e.surface !== 'terminal') return next(e)
 
@@ -274,6 +313,7 @@ export const register: Register = on => {
     if (!/[*_`#>\[~]|^\s*([-+]|\d+[.)])\s/m.test(text)) return next(e)
 
     const { Box, Text, Link, Markdown } = $.ui.resolve(e)
+    const COLORS = palette()
     const columns = e.viewport?.columns ?? 80
 
     const runColor = (s: Style, base?: string) => {

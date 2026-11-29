@@ -1,6 +1,6 @@
 {
   "name": "markdown-ink",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Colored Markdown in Claude Code's terminal replies: headings, bold, italic, inline code, links, lists and quotes each get their own color",
   "author": {
     "name": "Stefano Ginella"

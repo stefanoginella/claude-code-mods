@@ -14,6 +14,11 @@
       "name": "dracula-contrast",
       "source": "./mods/dracula-contrast",
       "description": "Dracula theme for Claude Code with higher contrast"
+    },
+    {
+      "name": "dracula-dusk",
+      "source": "./mods/dracula-dusk",
+      "description": "Dracula theme for Claude Code with a softer, muted look"
     }
   ]
 }
