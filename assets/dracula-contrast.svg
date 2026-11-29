@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="383" viewBox="0 0 860 383" role="img" aria-label="Side by side: the original Dracula theme and Dracula Contrast, which has brighter dim text, a clearer prompt border and stronger diff colors">
+<g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<rect x="1" y="1" width="420" height="381" rx="11" fill="#282a36" stroke="#44475a"/>
+<path d="M1 37 v-25 a11 11 0 0 1 11 -11 h398 a11 11 0 0 1 11 11 v25 z" fill="#21222c"/>
+<circle cx="21" cy="19" r="6" fill="#ff5555"/>
+<circle cx="40" cy="19" r="6" fill="#f1fa8c"/>
+<circle cx="59" cy="19" r="6" fill="#50fa7b"/>
+<text x="211.0" y="24" text-anchor="middle" fill="#9aa5ce" font-size="13">Dracula</text>
+<rect x="11" y="43.5" width="400" height="21" fill="#343746"/>
+<text x="21.0" y="59.5" textLength="156.0" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#6272a4">&gt; </tspan><tspan fill="#f8f8f2">fix the flaky test</tspan></text>
+<text x="21.0" y="101.5" textLength="195.0" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#f8f8f2" font-weight="700">Read</tspan><tspan fill="#f8f8f2">(tests/retry.test.ts)</tspan></text>
+<text x="36.6" y="122.5" textLength="249.6" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#6272a4">Read 42 lines (ctrl+o to expand)</tspan></text>
+<text x="21.0" y="164.6" textLength="156.0" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#f8f8f2" font-weight="700">Update</tspan><tspan fill="#f8f8f2">(src/retry.ts)</tspan></text>
+<rect x="11" y="169.5" width="400" height="21" fill="#60353e"/>
+<rect x="208.2" y="171.5" width="7.8" height="17" rx="2" fill="#873d44"/>
+<text x="36.6" y="185.6" textLength="179.4" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#6272a4"> 12 </tspan><tspan fill="#f8f8f2">- const retries = 1</tspan></text>
+<rect x="11" y="190.5" width="400" height="21" fill="#305444"/>
+<rect x="208.2" y="192.5" width="7.8" height="17" rx="2" fill="#36734e"/>
+<text x="36.6" y="206.6" textLength="179.4" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#6272a4"> 12 </tspan><tspan fill="#f8f8f2">+ const retries = 3</tspan></text>
+<text x="21.0" y="248.6" textLength="319.8" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#bd93f9">* </tspan><tspan fill="#bd93f9">Running tests… </tspan><tspan fill="#6272a4">(12s · esc to interrupt)</tspan></text>
+<line x1="21.0" y1="285.0" x2="395.4" y2="285.0" stroke="#44475a" stroke-width="1.5"/>
+<rect x="13" y="303.8" width="396" height="33" rx="7" fill="none" stroke="#6272a4" stroke-width="1.4"/>
+<text x="21.0" y="325.4" textLength="15.6" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#6272a4">&gt; </tspan></text>
+<text x="28.8" y="359.9" textLength="117.0" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#6272a4">? for shortcuts</tspan></text>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<rect x="439" y="1" width="420" height="381" rx="11" fill="#282a36" stroke="#44475a"/>
+<path d="M439 37 v-25 a11 11 0 0 1 11 -11 h398 a11 11 0 0 1 11 11 v25 z" fill="#21222c"/>
+<circle cx="459" cy="19" r="6" fill="#ff5555"/>
+<circle cx="478" cy="19" r="6" fill="#f1fa8c"/>
+<circle cx="497" cy="19" r="6" fill="#50fa7b"/>
+<text x="649.0" y="24" text-anchor="middle" fill="#9aa5ce" font-size="13">Dracula Contrast</text>
+<rect x="449" y="43.5" width="400" height="21" fill="#3e4157"/>
+<text x="459.0" y="59.5" textLength="156.0" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#9aa5ce">&gt; </tspan><tspan fill="#ffffff">fix the flaky test</tspan></text>
+<text x="459.0" y="101.5" textLength="195.0" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#ffffff" font-weight="700">Read</tspan><tspan fill="#ffffff">(tests/retry.test.ts)</tspan></text>
+<text x="474.6" y="122.5" textLength="249.6" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#9aa5ce">Read 42 lines (ctrl+o to expand)</tspan></text>
+<text x="459.0" y="164.6" textLength="156.0" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#ffffff" font-weight="700">Update</tspan><tspan fill="#ffffff">(src/retry.ts)</tspan></text>
+<rect x="449" y="169.5" width="400" height="21" fill="#7a2936"/>
+<rect x="646.2" y="171.5" width="7.8" height="17" rx="2" fill="#b3596b"/>
+<text x="474.6" y="185.6" textLength="179.4" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#9aa5ce"> 12 </tspan><tspan fill="#ffffff">- const retries = 1</tspan></text>
+<rect x="449" y="190.5" width="400" height="21" fill="#225c2b"/>
+<rect x="646.2" y="192.5" width="7.8" height="17" rx="2" fill="#38a660"/>
+<text x="474.6" y="206.6" textLength="179.4" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#9aa5ce"> 12 </tspan><tspan fill="#ffffff">+ const retries = 3</tspan></text>
+<text x="459.0" y="248.6" textLength="319.8" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#bd93f9">* </tspan><tspan fill="#bd93f9">Running tests… </tspan><tspan fill="#9aa5ce">(12s · esc to interrupt)</tspan></text>
+<line x1="459.0" y1="285.0" x2="833.4" y2="285.0" stroke="#5c6080" stroke-width="1.5"/>
+<rect x="451" y="303.8" width="396" height="33" rx="7" fill="none" stroke="#8b93b8" stroke-width="1.4"/>
+<text x="459.0" y="325.4" textLength="15.6" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#9aa5ce">&gt; </tspan></text>
+<text x="466.8" y="359.9" textLength="117.0" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#9aa5ce">? for shortcuts</tspan></text>
+</g>
+</svg>

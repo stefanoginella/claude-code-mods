@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="533" viewBox="0 0 860 533" role="img" aria-label="A Claude Code reply drawn by markdown-ink: purple headings, orange bold and italic, green inline code, cyan links and pink list markers">
+<g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14">
+<rect x="1" y="1" width="858" height="531" rx="11" fill="#282a36" stroke="#44475a"/>
+<path d="M1 37 v-25 a11 11 0 0 1 11 -11 h836 a11 11 0 0 1 11 11 v25 z" fill="#21222c"/>
+<circle cx="21" cy="19" r="6" fill="#ff5555"/>
+<circle cx="40" cy="19" r="6" fill="#f1fa8c"/>
+<circle cx="59" cy="19" r="6" fill="#50fa7b"/>
+<text x="430.0" y="24" text-anchor="middle" fill="#9aa5ce" font-size="13">claude — markdown-ink</text>
+<rect x="11" y="43.0" width="838" height="22" fill="#3e4157"/>
+<text x="25.0" y="59.9" textLength="218.4" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#9aa5ce">&gt; </tspan><tspan fill="#ffffff">how does the cache work?</tspan></text>
+<text x="25.0" y="103.9" textLength="117.6" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#bd93f9" font-weight="700" text-decoration="underline">Cache overview</tspan></text>
+<text x="25.0" y="147.9" textLength="571.2" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#ffffff">The cache is </tspan><tspan fill="#ffb86c" font-weight="700">write-through</tspan><tspan fill="#ffffff">: every </tspan><tspan fill="#50fa7b">put()</tspan><tspan fill="#ffffff"> hits disk </tspan><tspan fill="#ffb86c" font-style="italic">before</tspan><tspan fill="#ffffff"> it returns.</tspan></text>
+<text x="25.0" y="191.9" textLength="100.8" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#bd93f9" font-weight="700">Invalidation</tspan></text>
+<text x="25.0" y="235.9" textLength="277.2" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#ff79c6">• </tspan><tspan fill="#ffffff">Entries expire after </tspan><tspan fill="#ffb86c" font-weight="700">15 minutes</tspan></text>
+<text x="25.0" y="257.9" textLength="378.0" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#ff79c6">• </tspan><tspan fill="#ffb86c" font-style="italic">Stale</tspan><tspan fill="#ffffff"> reads are served while a refresh runs</tspan></text>
+<text x="41.8" y="279.9" textLength="327.6" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#ff79c6">• </tspan><tspan fill="#ffffff">the refresh lives in </tspan><tspan fill="#50fa7b">cache/refresh.ts</tspan></text>
+<text x="25.0" y="301.9" textLength="470.4" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#ff79c6">1. </tspan><tspan fill="#ffffff">Call </tspan><tspan fill="#50fa7b">invalidate(key)</tspan><tspan fill="#ffffff"> to drop a single entry </tspan><tspan fill="#ffb86c" font-weight="700" font-style="italic">right now</tspan></text>
+<rect x="25.0" y="331.0" width="3" height="18" fill="#9aa5ce"/>
+<text x="41.8" y="345.9" textLength="495.6" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#9aa5ce" font-style="italic">Quotes are muted and italic, so asides stay out of the way.</tspan></text>
+<text x="25.0" y="389.9" textLength="210.0" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#ffffff">More in the </tspan><tspan fill="#8be9fd" text-decoration="underline">design notes</tspan><tspan fill="#ffffff">.</tspan></text>
+<line x1="25.0" y1="428.0" x2="529.0" y2="428.0" stroke="#8b93b8" stroke-width="1.5"/>
+<rect x="13" y="449.8" width="834" height="34" rx="7" fill="none" stroke="#8b93b8" stroke-width="1.4"/>
+<text x="25.0" y="472.6" textLength="218.4" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#9aa5ce">&gt; </tspan><tspan fill="#6c7493">Try "explain refresh.ts"</tspan></text>
+<text x="33.4" y="508.7" textLength="126.0" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#9aa5ce">? for shortcuts</tspan></text>
+</g>
+</svg>

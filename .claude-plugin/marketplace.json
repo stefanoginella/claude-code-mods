@@ -1,0 +1,19 @@
+{
+  "name": "claude-code-mods",
+  "description": "Small mods and themes for Claude Code",
+  "owner": {
+    "name": "Stefano Ginella"
+  },
+  "plugins": [
+    {
+      "name": "markdown-ink",
+      "source": "./mods/markdown-ink",
+      "description": "Colored Markdown in Claude Code's terminal replies"
+    },
+    {
+      "name": "dracula-contrast",
+      "source": "./mods/dracula-contrast",
+      "description": "Dracula theme for Claude Code with higher contrast"
+    }
+  ]
+}
