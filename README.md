@@ -13,22 +13,29 @@ Out of the box, a heading, a bold word and plain text all come out in the same
 color. markdown-ink redraws Claude's replies so each kind of Markdown gets its
 own ink:
 
-| Markdown | Ink |
-| --- | --- |
-| Headings | purple, bold (H1 also underlined) |
-| `**bold**` and `*italic*` | orange |
-| `` `inline code` `` | green (blue under Dracula Dusk) |
-| Links | cyan, underlined, still clickable (purple under Dracula Dusk) |
-| List bullets and numbers | pink |
-| Quotes and rules | muted blue-grey |
+| Markdown | Theme color | Under Dracula Contrast |
+| --- | --- | --- |
+| Headings, `#` or underlined with `===`/`---` | `claude`, bold (H1 also underlined) | purple |
+| `**bold**` and `*italic*` | `warning` | orange |
+| `` `inline code` `` | `success` | green |
+| Links, reference-style and bare URLs too | `suggestion`, underlined, still clickable | cyan |
+| List bullets and numbers | `remember` | pink |
+| Quotes, and `~~struck~~` text | `inactive` | muted blue-grey |
+| Rules | `promptBorder` | muted blue-grey |
 
+- The colors follow the active theme, light ones included: each kind of ink
+  takes one of the theme's own colors, named in the table.
+- Dracula Dusk gets blue inline code and purple links. A theme file can't add
+  colors of its own, and Dusk's `success` and `suggestion` color other parts
+  of Claude Code, so markdown-ink spots Dusk and swaps those two itself.
+- To get the Dracula look on any theme, set **Palette** to `dracula` in
+  `/config`: Contrast's colors in the table, whatever the theme.
+- Each kind of ink also has its own color field in `/config`. It takes a hex
+  color such as `#62a6ff` or a theme key such as `error`, and wins over the
+  palette. Leave it empty to keep the palette's.
 - Code blocks and tables are handed back to Claude Code's own renderer, so
   syntax highlighting is untouched.
 - Replies with no Markdown in them are left alone.
-- The palette is Dracula's and lives in one `COLORS` block at the top of
-  [`register.tsx`](mods/markdown-ink/hooks/register.tsx). Change it to taste.
-- It follows the active theme. `THEME_COLORS`, under `COLORS`, swaps colors
-  for a given theme. Dracula Dusk gets blue inline code and purple links.
 - Terminal only. The desktop app draws replies its own way.
 
 ## Dracula Contrast
@@ -87,7 +94,7 @@ Answer `y` to add the marketplace and pick a scope. markdown-ink starts drawing
 with the next reply. For a theme, run `/theme` and pick **Dracula Contrast** or **Dracula Dusk**.
 
 markdown-ink is a hooks module, an early-access Claude Code feature that may
-change between releases. It was built and tested on Claude Code 2.1.332.
+change between releases. It was built and tested on Claude Code 2.1.339.
 Custom themes need 2.1.118 or newer.
 
 ## Develop

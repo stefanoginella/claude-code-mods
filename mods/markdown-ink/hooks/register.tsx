@@ -1,30 +1,64 @@
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, PluginOptions, Register, RenderElement } from 'claude-code'
 
 // markdown-ink: colored Markdown in Claude Code's terminal replies.
-// The palette is Dracula's (draculatheme.com). Edit these to taste.
-const COLORS = {
-  h1: '#bd93f9', // purple, the Dracula Claude Code accent (h1 also underlined)
-  h2: '#bd93f9',
-  h3: '#bd93f9',
-  bold: '#ffb86c', // markup.bold: orange
-  italic: '#ffb86c', // markup.italic: orange
-  boldItalic: '#ffb86c',
+// A palette gives each kind of ink a color: a theme key, which follows the
+// person's theme, or a hex value. The keys match the plugin's /config fields.
+type Palette = {
+  headings: string
+  emphasis: string
+  code: string
+  links: string
+  markers: string
+  quotes: string
+  rules: string
+}
+
+// The default: semantic theme keys, so the ink suits any theme, light ones
+// included. Under Dracula Contrast they hold exactly DRACULA's values.
+const THEME: Palette = {
+  headings: 'claude',
+  emphasis: 'warning',
+  code: 'success',
+  links: 'suggestion',
+  markers: 'remember',
+  quotes: 'inactive',
+  rules: 'promptBorder',
+}
+
+// Dracula's own (draculatheme.com), the same on any theme.
+const DRACULA: Palette = {
+  headings: '#bd93f9', // purple, the Dracula Claude Code accent (h1 also underlined)
+  emphasis: '#ffb86c', // markup.bold, markup.italic: orange
   code: '#50fa7b', // markup.raw.inline: green
-  link: '#8be9fd', // cyan, so links stand apart from purple headings
-  marker: '#ff79c6', // punctuation.definition.list_item: pink
-  quote: '#9aa5ce', // markup.quote, lightened for contrast, italic
-  rule: '#8b93b8', // meta.separator, lightened for contrast
+  links: '#8be9fd', // cyan, so links stand apart from purple headings
+  markers: '#ff79c6', // punctuation.definition.list_item: pink
+  quotes: '#9aa5ce', // markup.quote, lightened for contrast, italic
+  rules: '#8b93b8', // meta.separator, lightened for contrast
 }
 
-// Per-theme changes on top of COLORS, keyed by the `theme` setting's value.
+// Per-theme changes to THEME, keyed by the `theme` setting's value. A theme
+// file can't add keys of its own (Claude Code drops unknown tokens), and
+// Dusk's `success` and `suggestion` color other UI, so it's named here.
 // Dracula Dusk takes the Codex look: blue inline code, purple links.
-const THEME_COLORS: Record<string, Partial<typeof COLORS>> = {
-  'custom:dracula-dusk:dracula-dusk': { code: '#62a6ff', link: '#bd93f9' },
+const THEME_COLORS: Record<string, Partial<Palette>> = {
+  'custom:dracula-dusk:dracula-dusk': { code: '#62a6ff', links: 'claude' },
 }
 
-// The active theme, read at session start, kept current on every change
-// through /config, and read again before each prompt in case /theme changed
-// it some other way.
+// A /config override: a hex color or a theme key. Anything else, an empty
+// field included, leaves the palette's color.
+const COLOR = /^(#[0-9a-f]{3}|#[0-9a-f]{6}|[a-z]\w*)$/i
+
+function overridesOf(options: PluginOptions): Partial<Palette> {
+  const out: Partial<Palette> = {}
+  for (const key of Object.keys(THEME) as (keyof Palette)[]) {
+    const value = options[key]
+    if (typeof value === 'string' && COLOR.test(value.trim())) out[key] = value.trim()
+  }
+  return out
+}
+
+// The active theme, for THEME_COLORS: read at session start, followed through
+// /config, and read again before each prompt for a change made some other way.
 let activeTheme: string | undefined
 
 async function readTheme($: EngineInterface) {
@@ -35,8 +69,6 @@ async function readTheme($: EngineInterface) {
     // Keep the last known theme.
   }
 }
-
-const palette = () => ({ ...COLORS, ...(activeTheme ? THEME_COLORS[activeTheme] : undefined) })
 
 // A tree drawn here takes the place of Claude Code's whole reply row, so it
 // draws that row's frame too: a blank line above, and a gutter that holds the
@@ -86,7 +118,26 @@ function findClose(src: string, from: number, ch: string, k: number): number {
   return -1
 }
 
-function parseInline(src: string, style: Style, out: Run[], href?: string): void {
+// Link reference definitions, `[label]: url`, by normalized label.
+type Refs = ReadonlyMap<string, string>
+const refKey = (label: string) => label.trim().replace(/\s+/g, ' ').toLowerCase()
+
+// A bare URL at the start of `s`, less trailing punctuation: a `)` stays
+// only when it closes a `(` in the URL.
+function bareUrl(s: string): string | undefined {
+  let url = /^https?:\/\/[^\s<>]+/.exec(s)?.[0]
+  if (!url) return undefined
+  for (;;) {
+    const last = url.at(-1)!
+    const open = url.split('(').length - 1
+    const shut = url.split(')').length - 1
+    if (/[.,:;!?'"*_~]/.test(last) || (last === ')' && shut > open)) url = url.slice(0, -1)
+    else break
+  }
+  return /^https?:\/\/[^/]/.test(url) ? url : undefined
+}
+
+function parseInline(src: string, style: Style, out: Run[], refs: Refs, href?: string): void {
   let buf = ''
   const flush = () => {
     if (buf) out.push({ text: buf, style, href })
@@ -132,7 +183,7 @@ function parseInline(src: string, style: Style, out: Run[], href?: string): void
             c === '~'
               ? { ...style, strike: true }
               : { ...style, bold: style.bold || k >= 2, italic: style.italic || k !== 2 }
-          parseInline(inner, next, out, href)
+          parseInline(inner, next, out, refs, href)
           i = end + k - 1
           continue
         }
@@ -143,11 +194,31 @@ function parseInline(src: string, style: Style, out: Run[], href?: string): void
     }
 
     if (c === '[' && href === undefined) {
-      const m = /^\[((?:\\.|[^\]\\])+)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/.exec(src.slice(i))
+      const rest = src.slice(i)
+      const m = /^\[((?:\\.|[^\]\\])+)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/.exec(rest)
       if (m) {
         flush()
-        parseInline(m[1]!, style, out, m[2]!)
+        parseInline(m[1]!, style, out, refs, m[2]!)
         i += m[0].length - 1
+        continue
+      }
+      // [text][ref], [text][] and [ref]: links only when `ref` is defined.
+      const r = /^\[((?:\\.|[^\]\\])+)\](?:\[((?:\\.|[^\]\\])*)\])?/.exec(rest)
+      const url = r && refs.get(refKey(r[2] || r[1]!))
+      if (r && url) {
+        flush()
+        parseInline(r[1]!, style, out, refs, url)
+        i += r[0].length - 1
+        continue
+      }
+    }
+
+    if (c === 'h' && href === undefined && src.startsWith('http', i) && !isWordChar(src[i - 1])) {
+      const url = bareUrl(src.slice(i))
+      if (url) {
+        flush()
+        out.push({ text: url, style, href: url })
+        i += url.length - 1
         continue
       }
     }
@@ -169,13 +240,16 @@ function parseInline(src: string, style: Style, out: Run[], href?: string): void
 
 // ---------- blocks ----------
 
-type ListItem = { depth: number; marker: string; text: string }
+// A list item holds its own blocks: its text, then any paragraph or fence
+// indented under it. `indent` is where its content starts in the source; a
+// `cont` item goes on an earlier one after a nested item, its marker blank.
+type ListItem = { depth: number; marker: string; indent: number; blocks: Block[]; cont?: true }
 type Block =
   | { kind: 'md'; text: string }
   | { kind: 'heading'; level: number; text: string }
   | { kind: 'para'; text: string }
   | { kind: 'list'; items: ListItem[] }
-  | { kind: 'quote'; text: string }
+  | { kind: 'quote'; blocks: Block[] }
   | { kind: 'rule' }
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/
@@ -185,13 +259,46 @@ const ITEM = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/
 const QUOTE = /^\s{0,3}>\s?(.*)$/
 const TABLE_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/
 const HTML = /^\s{0,3}<\/?[a-zA-Z][\w-]*[\s>/]/
+// A setext underline: `===` makes the paragraph above it an h1, `---` an h2.
+const SETEXT = /^\s{0,3}(=+|-+)\s*$/
+// A link reference definition, `[label]: url "title"`.
+const DEF = /^\s{0,3}\[((?:\\.|[^\]\\])+)\]:\s*<?([^\s>]+)>?(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*$/
 
-function parseBlocks(text: string): Block[] {
+const indentOf = (line: string) => /^[ \t]*/.exec(line)![0].replace(/\t/g, '    ').length
+
+// Drops up to n columns of leading indent.
+function dedent(line: string, n: number): string {
+  const lead = /^[ \t]*/.exec(line)![0]
+  const cols = lead.replace(/\t/g, '    ')
+  return cols.slice(Math.min(n, cols.length)) + line.slice(lead.length)
+}
+
+// The fence opening at lines[from], each line less `cut` columns of indent;
+// `end` is the index of its last line.
+function readFence(lines: string[], from: number, cut: number): { block: Block; end: number } {
+  const at = (j: number) => (cut ? dedent(lines[j]!, cut) : lines[j]!)
+  const fence = FENCE.exec(at(from))!
+  const ch = fence[1]![0]!
+  const len = fence[1]!.length
+  const close = new RegExp(`^\\s{0,3}${ch === '`' ? '`' : '~'}{${len},}\\s*$`)
+  const body = [at(from)]
+  let j = from
+  while (++j < lines.length) {
+    body.push(at(j))
+    if (close.test(at(j))) break
+  }
+  return { block: { kind: 'md', text: body.join('\n') }, end: Math.min(j, lines.length - 1) }
+}
+
+// `refs` collects the definitions found, which leave no block.
+function parseBlocks(text: string, refs: Map<string, string>): Block[] {
   const lines = text.replace(/\r\n?/g, '\n').split('\n')
   const blocks: Block[] = []
   let para: string[] = []
   let list: { items: ListItem[]; indents: number[] } | undefined
   let quote: string[] = []
+  // A blank line inside a list, which may go on with a block under an item.
+  let gap = false
 
   const flushPara = () => {
     if (para.length) blocks.push({ kind: 'para', text: para.join('\n') })
@@ -202,7 +309,7 @@ function parseBlocks(text: string): Block[] {
     list = undefined
   }
   const flushQuote = () => {
-    if (quote.length) blocks.push({ kind: 'quote', text: quote.join('\n') })
+    if (quote.length) blocks.push({ kind: 'quote', blocks: parseBlocks(quote.join('\n'), refs) })
     quote = []
   }
   const flushAll = () => {
@@ -211,26 +318,52 @@ function parseBlocks(text: string): Block[] {
     flushQuote()
   }
 
+  // The open item (the last one or an ancestor) whose content a line indented
+  // this far belongs to.
+  const ownerOf = (indent: number) => {
+    let depth = Infinity
+    for (let j = list!.items.length - 1; j >= 0; j--) {
+      const it = list!.items[j]!
+      if (it.depth >= depth) continue
+      if (it.indent <= indent) return it
+      depth = it.depth
+    }
+  }
+  // Adds a block under an item; under an ancestor, through a `cont` item.
+  const addTo = (owner: ListItem, b: Block) => {
+    let last = list!.items[list!.items.length - 1]!
+    if (last !== owner) {
+      last = { depth: owner.depth, marker: ' '.repeat(owner.marker.length), indent: owner.indent, blocks: [], cont: true }
+      list!.items.push(last)
+    }
+    last.blocks.push(b)
+  }
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!
 
     if (line.trim() === '') {
-      flushAll()
+      if (list) gap = true
+      else flushAll()
+      continue
+    }
+    const afterGap = gap
+    gap = false
+    const owner = list && ownerOf(indentOf(line))
+
+    if (owner && FENCE.test(line.trimStart())) {
+      // a fence indented under a list item belongs to it
+      const f = readFence(lines, i, indentOf(line))
+      addTo(owner, f.block)
+      i = f.end
       continue
     }
 
-    const fence = FENCE.exec(line)
-    if (fence) {
+    if (FENCE.test(line)) {
       flushAll()
-      const ch = fence[1]![0]!
-      const len = fence[1]!.length
-      const close = new RegExp(`^\\s{0,3}${ch === '`' ? '`' : '~'}{${len},}\\s*$`)
-      const body = [line]
-      while (++i < lines.length) {
-        body.push(lines[i]!)
-        if (close.test(lines[i]!)) break
-      }
-      blocks.push({ kind: 'md', text: body.join('\n') })
+      const f = readFence(lines, i, 0)
+      blocks.push(f.block)
+      i = f.end
       continue
     }
 
@@ -242,11 +375,20 @@ function parseBlocks(text: string): Block[] {
       continue
     }
 
-    if (HTML.test(line) && para.length === 0 && !list) {
+    if (HTML.test(line) && para.length === 0 && (!list || afterGap)) {
       flushAll()
       const body = [line]
       while (i + 1 < lines.length && lines[i + 1]!.trim() !== '') body.push(lines[++i]!)
       blocks.push({ kind: 'md', text: body.join('\n') })
+      continue
+    }
+
+    // Only under a paragraph: after a blank line or a list, `---` is a rule.
+    const setext = para.length ? SETEXT.exec(line) : null
+    if (setext) {
+      const text = para.map(l => l.trim()).join('\n')
+      para = []
+      blocks.push({ kind: 'heading', level: setext[1]![0] === '=' ? 1 : 2, text })
       continue
     }
 
@@ -272,9 +414,19 @@ function parseBlocks(text: string): Block[] {
     }
     flushQuote()
 
+    // A definition can't interrupt a paragraph or an item's text.
+    const def = para.length || (list && !afterGap) ? null : DEF.exec(line)
+    if (def && refKey(def[1]!)) {
+      if (!owner) flushList()
+      const key = refKey(def[1]!)
+      if (!refs.has(key)) refs.set(key, def[2]!)
+      continue
+    }
+
     const item = ITEM.exec(line)
     if (item) {
       flushPara()
+      if (afterGap) flushList()
       if (!list) list = { items: [], indents: [] }
       const indent = item[1]!.replace(/\t/g, '    ').length
       while (list.indents.length && list.indents[list.indents.length - 1]! > indent) list.indents.pop()
@@ -282,16 +434,25 @@ function parseBlocks(text: string): Block[] {
       let body = item[3]!
       body = body.replace(/^\[ \]\s+/, '☐ ').replace(/^\[[xX]\]\s+/, '☑ ')
       const marker = /^\d/.test(item[2]!) ? item[2]! : '•'
-      list.items.push({ depth: list.indents.length - 1, marker, text: body })
+      const content = indent + line.length - item[1]!.length - item[3]!.length
+      list.items.push({ depth: list.indents.length - 1, marker, indent: content, blocks: [{ kind: 'para', text: body }] })
       continue
     }
 
-    if (list) {
-      // continuation (indented or lazy) of the last list item
-      const last = list.items[list.items.length - 1]!
-      last.text += '\n' + line.trim()
+    if (list && afterGap && owner) {
+      // a paragraph indented under an item, after a blank line
+      addTo(owner, { kind: 'para', text: line.trim() })
       continue
     }
+    if (list && !afterGap) {
+      // continuation (indented or lazy) of the last list item's text
+      const last = list.items[list.items.length - 1]!
+      const tail = last.blocks[last.blocks.length - 1]
+      if (tail?.kind === 'para') tail.text += '\n' + line.trim()
+      else last.blocks.push({ kind: 'para', text: line.trim() })
+      continue
+    }
+    flushList()
 
     para.push(line)
   }
@@ -300,52 +461,91 @@ function parseBlocks(text: string): Block[] {
   return blocks
 }
 
+// A reply parsed: its blocks and the links it defines. Shared through the
+// cache, so never changed once made.
+type Parsed = { readonly blocks: readonly Block[]; readonly refs: Refs }
+
+// `ui.render` runs again on every redraw (scroll, resize, ...): the parse of
+// a text is kept, the oldest dropped past CACHE_SIZE.
+const CACHE_SIZE = 200
+const parsed = new Map<string, Parsed>()
+
+export function parse(text: string): Parsed {
+  let p = parsed.get(text)
+  if (!p) {
+    const refs = new Map<string, string>()
+    p = { blocks: parseBlocks(text, refs), refs }
+    parsed.set(text, p)
+    if (parsed.size > CACHE_SIZE) parsed.delete(parsed.keys().next().value!)
+  }
+  return p
+}
+
 // ---------- drawing ----------
 
-export const register: Register = on => {
+// `options` holds the /config fields; a change there reloads the module.
+export const register: Register = (on, options) => {
+  const fixed = options.palette === 'dracula'
+  const own = overridesOf(options)
+  const palette = (): Palette => ({
+    ...(fixed ? DRACULA : THEME),
+    ...(!fixed && activeTheme ? THEME_COLORS[activeTheme] : undefined),
+    ...own,
+  })
+
   on('session.start', async ($, e, next) => {
     const result = await next(e)
-    await Promise.all([readTheme($), readBullet($)])
+    await Promise.all([fixed ? undefined : readTheme($), readBullet($)])
     return result
   })
 
-  on('config.set', { key: 'theme' }, async ($, e, next) => {
-    const result = await next(e)
-    if (result.deny === undefined && typeof result.value === 'string') activeTheme = result.value
-    return result
-  })
+  // Only the theme palette looks at the theme.
+  if (!fixed) {
+    // Picked in /config: shows at once, not only after the next prompt.
+    on('config.set', { key: 'theme' }, async ($, e, next) => {
+      const result = await next(e)
+      if (result.deny === undefined && typeof result.value === 'string') activeTheme = result.value
+      return result
+    })
 
-  on('prompt.submit', async ($, e, next) => {
-    await readTheme($)
-    return next(e)
-  })
+    // Changed some other way: caught before the next prompt.
+    on('prompt.submit', async ($, e, next) => {
+      await readTheme($)
+      return next(e)
+    })
+  }
 
   on('ui.render', { component: 'AssistantMessage' }, ($, e, next) => {
     if (e.surface !== 'terminal') return next(e)
+    // A summary row: Claude Code draws it with its ` · summary` mark.
+    if (e.props.isSummary) return next(e)
 
     const text = e.props.text
     // Nothing to color: let Claude Code draw it as usual.
-    if (!/[*_`#>\[~]|^\s*([-+]|\d+[.)])\s/m.test(text)) return next(e)
+    if (!/[*_`#>\[~]|^\s*([-+]|\d+[.)])\s|https?:\/\/|\S.*\n {0,3}(=+|-+)[ \t]*$/m.test(text)) return next(e)
 
     const { Box, Text, Link, Markdown } = $.ui.resolve(e)
-    const COLORS = palette()
+    const ink = palette()
     const columns = e.viewport?.columns ?? 80
+    const { blocks, refs } = parse(text)
+    if (blocks.length === 0) return next(e)
 
+    // Code and emphasis win; struck text alone takes the muted quote color.
     const runColor = (s: Style, base?: string) => {
-      if (s.code) return COLORS.code
-      if (s.bold && s.italic) return COLORS.boldItalic
-      if (s.bold) return COLORS.bold
-      if (s.italic) return COLORS.italic
+      if (s.code) return ink.code
+      if (s.bold || s.italic) return ink.emphasis
+      if (s.strike) return ink.quotes
       return base
     }
 
-    const inline = (src: string, base: { color?: string; bold?: boolean; italic?: boolean; underline?: boolean } = {}) => {
+    type Base = { color?: string; bold?: boolean; italic?: boolean; underline?: boolean }
+    const inline = (src: string, base: Base = {}) => {
       const runs: Run[] = []
-      parseInline(src, {}, runs)
+      parseInline(src, {}, runs, refs)
       return runs.map(r => {
         const styled = (
           <Text
-            color={r.href ? COLORS.link : runColor(r.style, base.color)}
+            color={r.href ? ink.links : runColor(r.style, base.color)}
             bold={r.style.bold || base.bold}
             italic={r.style.italic || base.italic}
             strikethrough={r.style.strike}
@@ -358,39 +558,39 @@ export const register: Register = on => {
       })
     }
 
-    const drawBlock = (b: Block) => {
+    // `base` styles a block's plain text: a quote's color and italics.
+    const drawBlock = (b: Block, base: Base = {}): RenderElement => {
       switch (b.kind) {
         case 'md':
           return <Markdown text={b.text} />
         case 'heading': {
-          const color = b.level === 1 ? COLORS.h1 : b.level === 2 ? COLORS.h2 : COLORS.h3
           return (
             <Text>
-              {inline(b.text, { color, bold: true, underline: b.level === 1, italic: b.level >= 4 })}
+              {inline(b.text, { color: ink.headings, bold: true, underline: b.level === 1, italic: b.level >= 4 })}
             </Text>
           )
         }
         case 'para':
-          return <Text>{inline(b.text)}</Text>
+          return <Text>{inline(b.text, base)}</Text>
         case 'quote':
           return (
             <Box flexDirection="row">
-              <Text color={COLORS.quote}>{'▎ '}</Text>
-              <Box flexDirection="column" flexShrink={1}>
-                <Text>{inline(b.text, { color: COLORS.quote, italic: true })}</Text>
+              <Text color={ink.quotes}>{'▎ '}</Text>
+              <Box flexDirection="column" flexShrink={1} gap={1}>
+                {b.blocks.map(c => drawBlock(c, { color: ink.quotes, italic: true }))}
               </Box>
             </Box>
           )
         case 'rule':
-          return <Text color={COLORS.rule}>{'─'.repeat(Math.max(3, Math.min(columns - GUTTER - 2, 60)))}</Text>
+          return <Text color={ink.rules}>{'─'.repeat(Math.max(3, Math.min(columns - GUTTER - 2, 60)))}</Text>
         case 'list':
           return (
             <Box flexDirection="column">
               {b.items.map(it => (
-                <Box flexDirection="row" paddingLeft={it.depth * 2}>
-                  <Text color={COLORS.marker}>{it.marker + ' '}</Text>
-                  <Box flexDirection="column" flexShrink={1}>
-                    <Text>{inline(it.text)}</Text>
+                <Box flexDirection="row" paddingLeft={it.depth * 2} marginTop={it.cont ? 1 : 0}>
+                  <Text color={ink.markers}>{it.marker + ' '}</Text>
+                  <Box flexDirection="column" flexShrink={1} gap={1}>
+                    {it.blocks.map(c => drawBlock(c, base))}
                   </Box>
                 </Box>
               ))}
@@ -399,16 +599,13 @@ export const register: Register = on => {
       }
     }
 
-    const blocks = parseBlocks(text)
-    if (blocks.length === 0) return next(e)
-
     return (
       <Box flexDirection="row" marginTop={1}>
         <Box minWidth={GUTTER} flexShrink={0}>
           <Text>{e.props.isFirstOfReply ? bullet : ''}</Text>
         </Box>
         <Box flexDirection="column" gap={1} flexGrow={1} flexShrink={1}>
-          {blocks.map(drawBlock)}
+          {blocks.map(b => drawBlock(b))}
         </Box>
       </Box>
     )

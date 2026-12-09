@@ -1,6 +1,6 @@
 {
   "name": "markdown-ink",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Colored Markdown in Claude Code's terminal replies: headings, bold, italic, inline code, links, lists and quotes each get their own color",
   "author": {
     "name": "Stefano Ginella"
@@ -11,5 +11,49 @@
     "colors",
     "terminal",
     "dracula"
-  ]
+  ],
+  "userConfig": {
+    "palette": {
+      "type": "string",
+      "title": "Palette",
+      "description": "theme: colors from the active theme. dracula: Dracula's colors on any theme",
+      "options": ["theme", "dracula"],
+      "default": "theme"
+    },
+    "headings": {
+      "type": "string",
+      "title": "Headings color",
+      "description": "A hex color or a theme key, such as #bd93f9 or claude. Empty: the palette's"
+    },
+    "emphasis": {
+      "type": "string",
+      "title": "Bold and italic color",
+      "description": "A hex color or a theme key, such as #ffb86c or warning. Empty: the palette's"
+    },
+    "code": {
+      "type": "string",
+      "title": "Inline code color",
+      "description": "A hex color or a theme key, such as #50fa7b or success. Empty: the palette's"
+    },
+    "links": {
+      "type": "string",
+      "title": "Links color",
+      "description": "A hex color or a theme key, such as #8be9fd or suggestion. Empty: the palette's"
+    },
+    "markers": {
+      "type": "string",
+      "title": "List markers color",
+      "description": "A hex color or a theme key, such as #ff79c6 or remember. Empty: the palette's"
+    },
+    "quotes": {
+      "type": "string",
+      "title": "Quotes color",
+      "description": "Struck text too. A hex color or a theme key, such as #9aa5ce or inactive. Empty: the palette's"
+    },
+    "rules": {
+      "type": "string",
+      "title": "Rules color",
+      "description": "A hex color or a theme key, such as #8b93b8 or promptBorder. Empty: the palette's"
+    }
+  }
 }
