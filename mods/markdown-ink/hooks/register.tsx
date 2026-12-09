@@ -38,6 +38,21 @@ async function readTheme($: EngineInterface) {
 
 const palette = () => ({ ...COLORS, ...(activeTheme ? THEME_COLORS[activeTheme] : undefined) })
 
+// A tree drawn here takes the place of Claude Code's whole reply row, so it
+// draws that row's frame too: a blank line above, and a gutter that holds the
+// bullet on the block opening a reply and stays blank on the others.
+const GUTTER = 2
+let bullet = '●'
+
+// Claude Code's own bullet is a different glyph on macOS.
+async function readBullet($: EngineInterface) {
+  try {
+    bullet = (await $.session.info()).platform === 'macos' ? '⏺' : '●'
+  } catch {
+    // Keep the last known bullet.
+  }
+}
+
 // ---------- inline ----------
 
 type Style = { bold?: boolean; italic?: boolean; strike?: boolean; code?: boolean }
@@ -290,7 +305,7 @@ function parseBlocks(text: string): Block[] {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const result = await next(e)
-    await readTheme($)
+    await Promise.all([readTheme($), readBullet($)])
     return result
   })
 
@@ -367,7 +382,7 @@ export const register: Register = on => {
             </Box>
           )
         case 'rule':
-          return <Text color={COLORS.rule}>{'─'.repeat(Math.max(3, Math.min(columns - 4, 60)))}</Text>
+          return <Text color={COLORS.rule}>{'─'.repeat(Math.max(3, Math.min(columns - GUTTER - 2, 60)))}</Text>
         case 'list':
           return (
             <Box flexDirection="column">
@@ -388,8 +403,13 @@ export const register: Register = on => {
     if (blocks.length === 0) return next(e)
 
     return (
-      <Box flexDirection="column" gap={1}>
-        {blocks.map(drawBlock)}
+      <Box flexDirection="row" marginTop={1}>
+        <Box minWidth={GUTTER} flexShrink={0}>
+          <Text>{e.props.isFirstOfReply ? bullet : ''}</Text>
+        </Box>
+        <Box flexDirection="column" gap={1} flexGrow={1} flexShrink={1}>
+          {blocks.map(drawBlock)}
+        </Box>
       </Box>
     )
   })

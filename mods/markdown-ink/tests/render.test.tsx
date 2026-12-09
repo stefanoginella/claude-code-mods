@@ -48,6 +48,30 @@ test('plain text is left to Claude Code', async $ => {
   await ui.unmount()
 })
 
+test("keeps the reply row's frame: a blank line above, the bullet in a gutter", async $ => {
+  const frame = async (isFirstOfReply: boolean) => {
+    const ui = await $.ui.mount({ ...MSG, props: { text: 'Some **bold** words.', isFirstOfReply } })
+    const boxes = await ui.findAll({ type: 'Box' })
+    const texts = await ui.findAll({ type: 'Text' })
+    await ui.unmount()
+    return {
+      row: boxes[0]?.props,
+      gutter: boxes[1]?.props,
+      hasBullet: texts.some(x => x.text === '●'),
+    }
+  }
+
+  const first = await frame(true)
+  expect(first.row).toMatchObject({ flexDirection: 'row', marginTop: 1 })
+  expect(first.gutter).toMatchObject({ minWidth: 2, flexShrink: 0 })
+  expect(first.hasBullet).toBe(true)
+
+  // A later block of the same reply keeps the gutter and leaves it blank.
+  const later = await frame(false)
+  expect(later.gutter).toMatchObject({ minWidth: 2, flexShrink: 0 })
+  expect(later.hasBullet).toBe(false)
+})
+
 const DUSK = 'custom:dracula-dusk:dracula-dusk'
 const CORE = { plugin: 'engine', tier: 'core' } as const
 const LINE = 'Run `git pull`, see [docs](https://example.com).'
